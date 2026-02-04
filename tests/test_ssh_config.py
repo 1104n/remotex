@@ -2,6 +2,8 @@
 Tests for SSH config management
 """
 
+import os
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch, mock_open
@@ -65,4 +67,3 @@ Host test2
 
 if __name__ == '__main__':
     unittest.main()
-
