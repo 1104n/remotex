@@ -2,11 +2,11 @@
 Tests for configuration management
 """
 
-import unittest
-from unittest.mock import patch
-import tempfile
 import json
-import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 from remotex.config import (
     load_config,
@@ -29,25 +29,24 @@ class TestConfig(unittest.TestCase):
             "command_aliases": {}
         }
     
-    @patch('remotex.config.CONFIG_FILE')
-    def test_load_config(self, mock_file):
+    def test_load_config(self):
         """Test loading configuration."""
-        with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix='.json') as f:
-            json.dump(self.test_config, f)
-            temp_path = f.name
-        
-        try:
-            mock_file.__str__ = lambda x: temp_path
-            config = load_config()
-            
-            self.assertEqual(config['default_server'], 'test1')
-            self.assertEqual(config['parallel_connections'], 5)
-        finally:
-            os.unlink(temp_path)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            config_path = Path(temp_dir) / "config.json"
+            with open(config_path, "w", encoding="utf-8") as f:
+                json.dump(self.test_config, f)
+
+            with patch("remotex.config.CONFIG_DIR", Path(temp_dir)), patch(
+                "remotex.config.CONFIG_FILE", config_path
+            ):
+                config = load_config()
+
+        self.assertEqual(config["default_server"], "test1")
+        self.assertEqual(config["parallel_connections"], 5)
     
     def test_get_default_server(self):
         """Test getting default server."""
-        with patch('remotex.config.load_config') as mock_load:
+        with patch("remotex.config.load_config") as mock_load:
             mock_load.return_value = {"default_server": "test1"}
             server = get_default_server()
             self.assertEqual(server, "test1")
@@ -55,4 +54,3 @@ class TestConfig(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
-
